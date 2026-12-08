@@ -1,0 +1,54 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: jobradar
+      MYSQL_USER: jobradar
+      MYSQL_PASSWORD: ${DB_PASSWORD:-jobradar_pass}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_pass}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: jobradar
+      DB_USER: jobradar
+      DB_PASSWORD: ${DB_PASSWORD:-jobradar_pass}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-before-deploying-1234567890}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@jobradar.local}
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      ADZUNA_QUERIES: ${ADZUNA_QUERIES:-software engineer,java developer,full stack developer}
+      GREENHOUSE_BOARDS: ${GREENHOUSE_BOARDS:-stripe,databricks,cloudflare,postman,razorpaysoftwareprivatelimited}
+      LEVER_COMPANIES: ${LEVER_COMPANIES:-cred,upstox,uniphore,credavenue}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:

@@ -1,0 +1,57 @@
+# Run JobRadar on a server WITHOUT building anything: it pulls the images that GitHub Actions published.
+#   docker compose -f docker-compose.prod.yml up -d
+# Needs a .env file next to it (copy .env.example). If your packages are private, run
+#   docker login ghcr.io   (user: naman2108, password: a GitHub token with read:packages)
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: jobradar
+      MYSQL_USER: jobradar
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    image: ghcr.io/naman2108/jobradar-backend:latest
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: jobradar
+      DB_USER: jobradar
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+      CORS_ORIGINS: ${FRONTEND_URL}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@jobradar.local}
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      ADZUNA_QUERIES: ${ADZUNA_QUERIES:-software engineer,java developer,full stack developer}
+      GREENHOUSE_BOARDS: ${GREENHOUSE_BOARDS:-stripe,databricks,cloudflare,postman,razorpaysoftwareprivatelimited}
+      LEVER_COMPANIES: ${LEVER_COMPANIES:-cred,upstox,uniphore,credavenue}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: ghcr.io/naman2108/jobradar-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:

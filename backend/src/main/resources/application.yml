@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: jobradar
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:jobradar}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USER:jobradar}
+    password: ${DB_PASSWORD:jobradar_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update        # creates/updates tables automatically
+    open-in-view: false
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-before-deploying-1234567890}
+    expiration-minutes: 120
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  cors-origins: ${CORS_ORIGINS:http://localhost:4200,http://localhost}
+  reset-token-minutes: 30
+  jobs:
+    cache-minutes: ${JOBS_CACHE_MINUTES:60}
+    adzuna:                       # free key: https://developer.adzuna.com
+      app-id: ${ADZUNA_APP_ID:}
+      app-key: ${ADZUNA_APP_KEY:}
+      queries: ${ADZUNA_QUERIES:software engineer,java developer,full stack developer}
+      pages: 2
+    # company career pages: take the name from boards.greenhouse.io/<name> or jobs.lever.co/<name>
+    greenhouse-boards: ${GREENHOUSE_BOARDS:stripe,databricks,cloudflare,postman,razorpaysoftwareprivatelimited}
+    lever-companies: ${LEVER_COMPANIES:cred,upstox,uniphore,credavenue}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@jobradar.local}
